@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Code Generator Tool</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f5f5;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+
+        .tab-button {
+            padding: 12px 24px;
+            border: none;
+            background: #e0e0e0;
+            color: #666;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+
+        .tab-button.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .tab-button:hover {
+            background: #d0d0d0;
+        }
+
+        .tab-button.active:hover {
+            background: #5a67d8;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .form-section {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+
+        @media (max-width: 768px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #555;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .current-date {
+            background: #e3f2fd;
+            padding: 12px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 18px;
+            font-weight: bold;
+            color: #1565c0;
+            text-align: center;
+        }
+
+        .generated-code {
+            background: #e8f5e8;
+            padding: 15px;
+            border-radius: 8px;
+            border: 2px solid #4caf50;
+            font-family: 'Courier New', monospace;
+            font-size: 16px;
+            word-break: break-all;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            position: relative;
+        }
+
+        .copy-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            padding: 6px 12px;
+            background: #4caf50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .copy-btn:hover {
+            background: #45a049;
+        }
+
+        .bulk-controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+
+        .btn-primary { background: #667eea; color: white; }
+        .btn-success { background: #4caf50; color: white; }
+        .btn-info { background: #2196f3; color: white; }
+        .btn-warning { background: #ff9800; color: white; }
+        .btn-secondary { background: #6c757d; color: white; }
+
+        .btn:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+        }
+
+        .bulk-table {
+            width: 100%;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .bulk-table table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .bulk-table th {
+            background: #f8f9fa;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            color: #555;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .bulk-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .bulk-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .bulk-table input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .bulk-table input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .code-cell {
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            background: #f8f9fa;
+            border-radius: 4px;
+            padding: 8px;
+            word-break: break-all;
+        }
+
+        .delete-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 6px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .delete-btn:hover {
+            background: #c82333;
+        }
+
+        .quantity-details {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 6px;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #4caf50;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 6px;
+            display: none;
+            z-index: 1000;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .summary {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+
+        .paste-area {
+            background: #f8f9fa;
+            border: 2px dashed #ddd;
+            border-radius: 8px;
+            transition: border-color 0.3s, background-color 0.3s;
+        }
+
+        .paste-area:focus {
+            border-color: #667eea;
+            background: #fff;
+            outline: none;
+        }
+
+        .paste-area:hover {
+            border-color: #aaa;
+        }
+
+        .error-message {
+            background: #ffebee;
+            color: #c62828;
+            padding: 10px;
+            border-radius: 6px;
+            margin-top: 10px;
+            font-size: 14px;
+            display: none;
+        }
+
+        .success-message {
+            background: #e8f5e8;
+            color: #2e7d32;
+            padding: 10px;
+            border-radius: 6px;
+            margin-top: 10px;
+            font-size: 14px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>Code Generator Tool</h1>
+            <p>Generate codes individually or in bulk with Excel import/export</p>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tabs">
+            <button class="tab-button active" onclick="switchTab('single')">Single Entry</button>
+            <button class="tab-button" onclick="switchTab('bulk')">Bulk Entry</button>
+        </div>
+
+        <!-- Single Entry Tab -->
+        <div id="single-tab" class="tab-content active">
+            <div class="form-grid">
+                <!-- Input Section -->
+                <div class="form-section">
+                    <h2>Input Parameters</h2>
+                    
+                    <div class="form-group">
+                        <label>🏷️ GTIN (Global Trade Item Number)</label>
+                        <input type="text" id="gtin" placeholder="Enter GTIN" oninput="generateSingleCode()">
+                    </div>
+
+                    <div class="form-group">
+                        <label>📅 Today's Date (Auto-generated)</label>
+                        <div class="current-date" id="currentDate"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>📦 Quantity</label>
+                        <input type="number" id="quantity" placeholder="Enter quantity (e.g., 12.65)" min="0" step="0.01" oninput="generateSingleCode(); updateQuantityDetails()">
+                        <div id="quantityDetails" class="quantity-details" style="display: none;"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>🔢 Serial Number</label>
+                        <input type="text" id="serialNumber" placeholder="Enter serial number" oninput="generateSingleCode()">
+                    </div>
+                </div>
+
+                <!-- Output Section -->
+                <div class="form-section">
+                    <h2>Generated Code</h2>
+                    <div class="form-group">
+                        <label>Generated Code</label>
+                        <div class="generated-code" id="generatedCode">
+                            <span id="codeText">Enter all required fields to generate code...</span>
+                            <button class="copy-btn" onclick="copyToClipboard('single')" style="display: none;" id="singleCopyBtn">Copy</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bulk Entry Tab -->
+        <div id="bulk-tab" class="tab-content">
+            <!-- Bulk Controls -->
+            <div class="bulk-controls">
+                <h2>Bulk Operations</h2>
+                <div style="margin-left: auto; display: flex; gap: 10px; flex-wrap: wrap;">
+                    <button class="btn btn-secondary" onclick="downloadTemplate()">📥 Download Template</button>
+                    <button class="btn btn-primary" onclick="document.getElementById('fileInput').click()">📤 Import Excel File</button>
+                    <button class="btn btn-success" onclick="addBulkRow()">➕ Add Row</button>
+                    <button class="btn btn-warning" onclick="exportExcel()">📊 Export Excel</button>
+                    <button class="btn btn-info" onclick="clearAllData()">🗑️ Clear All</button>
+                </div>
+                <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" onchange="importExcel(event)">
+            </div>
+
+            <!-- Copy-Paste Area -->
+            <div class="form-section" style="margin-bottom: 20px;">
+                <h3>📋 Copy & Paste from Excel</h3>
+                <p style="color: #666; margin-bottom: 15px;">
+                    Copy data from Excel (with columns: GTIN, Quantity, Serial Number) and paste below:
+                </p>
+                <textarea 
+                    id="pasteArea" 
+                    class="paste-area"
+                    placeholder="Paste your Excel data here...&#10;&#10;Example:&#10;1234567890123	100	SN001&#10;9876543210987	250	SN002&#10;5555666677778	50	SN003"
+                    style="width: 100%; height: 150px; padding: 15px; font-family: monospace; font-size: 14px; resize: vertical;"
+                ></textarea>
+                <div style="margin-top: 10px;">
+                    <button class="btn btn-info" onclick="processPastedData()">📥 Process Data</button>
+                    <button class="btn btn-secondary" onclick="clearPasteArea()">🗑️ Clear</button>
+                    <small style="color: #666; margin-left: 15px;">
+                        💡 Tip: Select cells in Excel and Ctrl+C, then Ctrl+V here, then click Process Data
+                    </small>
+                </div>
+                <div id="pasteMessage" class="error-message"></div>
+                <div id="pasteSuccess" class="success-message"></div>
+            </div>
+
+            <!-- Bulk Table -->
+            <div class="bulk-table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>GTIN</th>
+                            <th>Quantity</th>
+                            <th>Serial Number</th>
+                            <th>Generated Code</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="bulkTableBody">
+                        <tr>
+                            <td colspan="5" class="empty-state">
+                                No data. Add rows manually or import from Excel.
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Summary -->
+            <div id="bulkSummary" class="summary" style="display: none;">
+                <div>Total Rows: <span id="totalRows">0</span></div>
+                <div>Valid Codes: <span id="validCodes">0</span></div>
+                <div>Date: <span id="summaryDate"></span></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="toast">Copied to clipboard!</div>
+
+    <script>
+        let bulkData = [];
+        let bulkIdCounter = 1;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            updateCurrentDate();
+            generateSingleCode();
+        });
+
+        // Get today's date in YYMMDD format
+        function getTodayDate() {
+            const today = new Date();
+            const year = today.getFullYear().toString().slice(-2);
+            const month = (today.getMonth() + 1).toString().padStart(2, '0');
+            const day = today.getDate().toString().padStart(2, '0');
+            return year + month + day;
+        }
+
+        // Update current date display
+        function updateCurrentDate() {
+            const dateString = getTodayDate();
+            document.getElementById('currentDate').textContent = dateString + ' (YYMMDD)';
+            document.getElementById('summaryDate').textContent = dateString;
+        }
+
+        // Generate single code
+        function generateSingleCode() {
+            const gtin = document.getElementById('gtin').value.trim();
+            const quantity = document.getElementById('quantity').value.trim();
+            const serialNumber = document.getElementById('serialNumber').value.trim();
+
+            const code = generateCode(gtin, quantity, serialNumber);
+            const codeTextElement = document.getElementById('codeText');
+            const copyBtn = document.getElementById('singleCopyBtn');
+
+            if (code) {
+                codeTextElement.textContent = code;
+                copyBtn.style.display = 'block';
+            } else {
+                codeTextElement.textContent = 'Enter all required fields to generate code...';
+                copyBtn.style.display = 'none';
+            }
+        }
+
+        // Generate code logic
+        function generateCode(gtin, quantity, serialNumber) {
+            // Validate inputs
+            if (!gtin || !quantity || !serialNumber) {
+                return '';
+            }
+
+            // Validate GTIN (should be numeric and proper length)
+            if (!/^\d+$/.test(gtin) || gtin.length < 8 || gtin.length > 14) {
+                return '';
+            }
+
+            // Validate quantity (should be positive number)
+            const qty = parseFloat(quantity);
+            if (isNaN(qty) || qty <= 0) {
+                return '';
+            }
+
+            // Validate serial number (should not be empty)
+            if (serialNumber.trim() === '') {
+                return '';
+            }
+
+            try {
+                // AI 01 + GTIN (pad to 14 digits if necessary)
+                const paddedGTIN = gtin.padStart(14, '0');
+                let code = '01' + paddedGTIN;
+                
+                // Date Check 11 + Today's date (YYMMDD)
+                code += '11' + getTodayDate();
+                
+                // Quantity Check: Quantity * 100
+                const quantityValue = Math.round(qty * 100);
+                
+                // Quantity Identifier: Dynamic based on quantity digits
+                const quantityStr = quantityValue.toString();
+                const quantityDigits = quantityStr.length;
+                
+                // Base constant is 3102, add zeros based on digits needed
+                let quantityConstant = '3102';
+                if (quantityDigits <= 2) {
+                    quantityConstant = '310200'; // For 1-2 digits
+                } else if (quantityDigits === 3) {
+                    quantityConstant = '3102000'; // For 3 digits  
+                } else if (quantityDigits === 4) {
+                    quantityConstant = '310200'; // For 4 digits
+                } else if (quantityDigits === 5) {
+                    quantityConstant = '31020'; // For 5 digits
+                } else if (quantityDigits === 6) {
+                    quantityConstant = '3102'; // For 6 digits
+                } else {
+                    // For more than 6 digits, just use base constant
+                    quantityConstant = '3102';
+                }
+                
+                code += quantityConstant + quantityStr;
+                
+                // Identifier 1: Fixed 21
+                code += '21';
+                
+                // Serial Number
+                code += serialNumber.trim();
+                
+                return code;
+            } catch (error) {
+                console.error('Error generating code:', error);
+                return '';
+            }
+        }
+
+        // Update quantity details
+        function updateQuantityDetails() {
+            const quantity = document.getElementById('quantity').value.trim();
+            const detailsDiv = document.getElementById('quantityDetails');
+            
+            if (quantity && !isNaN(parseFloat(quantity)) && parseFloat(quantity) > 0) {
+                const qty = parseFloat(quantity);
+                const qtyValue = Math.round(qty * 100);
+                const qtyStr = qtyValue.toString();
+                const qtyDigits = qtyStr.length;
+                
+                // Base constant is always 3102
+                const baseConstant = '3102';
+                
+                // Determine padding zeros based on digits
+                let paddingZeros = '';
+                if (qtyDigits <= 2) {
+                    paddingZeros = '00'; // For 1-2 digits
+                } else if (qtyDigits === 3) {
+                    paddingZeros = '000'; // For 3 digits  
+                } else if (qtyDigits === 4) {
+                    paddingZeros = '00'; // For 4 digits
+                } else if (qtyDigits === 5) {
+                    paddingZeros = '0'; // For 5 digits
+                } else if (qtyDigits === 6) {
+                    paddingZeros = ''; // For 6 digits - no padding
+                } else {
+                    paddingZeros = ''; // For more than 6 digits - no padding
+                }
+                
+                const finalConstant = baseConstant + paddingZeros;
+                
+                detailsDiv.innerHTML = `
+                    <div><strong>Quantity Processing:</strong></div>
+                    <div>Original: ${qty}</div>
+                    <div>× 100 = ${qtyValue}</div>
+                    <div>Digits: ${qtyDigits}</div>
+                    <div>Base Constant: ${baseConstant}</div>
+                    <div>Padded Zeros: ${paddingZeros || 'none'}</div>
+                    <div>Final Constant: ${finalConstant}</div>
+                    <div>Result: ${finalConstant}${qtyStr}</div>
+                `;
+                detailsDiv.style.display = 'block';
+            } else {
+                detailsDiv.style.display = 'none';
+            }
+        }
+
+        // Switch tabs
+        function switchTab(tab) {
+            // Update tab buttons
+            document.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
+            document.querySelector(`[onclick="switchTab('${tab}')"]`).classList.add('active');
+
+            // Update tab content
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            document.getElementById(tab + '-tab').classList.add('active');
+        }
+
+        // Add bulk row
+        function addBulkRow() {
+            const newRow = {
+                id: bulkIdCounter++,
+                gtin: '',
+                quantity: '',
+                serialNumber: '',
+                generatedCode: ''
+            };
+            bulkData.push(newRow);
+            updateBulkTable();
+        }
+
+        // Update bulk row
+        function updateBulkRow(id, field, value) {
+            const row = bulkData.find(r => r.id === id);
+            if (row) {
+                row[field] = value.trim();
+                row.generatedCode = generateCode(row.gtin, row.quantity, row.serialNumber);
+                updateBulkTable();
+            }
+        }
+
+        // Delete bulk row
+        function deleteBulkRow(id) {
+            if (confirm('Delete this row?')) {
+                bulkData = bulkData.filter(r => r.id !== id);
+                updateBulkTable();
+            }
+        }
+
+        // Clear all data
+        function clearAllData() {
+            if (bulkData.length > 0 && confirm('Clear all data? This cannot be undone.')) {
+                bulkData = [];
+                updateBulkTable();
+                showToast('All data cleared');
+            }
+        }
+
+        // Update bulk table
+        function updateBulkTable() {
+            const tbody = document.getElementById('bulkTableBody');
+            
+            if (bulkData.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="empty-state">No data. Add rows manually or import from Excel.</td></tr>';
+            } else {
+                tbody.innerHTML = bulkData.map(row => `
+                    <tr>
+                        <td>
+                            <input type="text" value="${row.gtin}" 
+                                   oninput="updateBulkRow(${row.id}, 'gtin', this.value)" 
+                                   placeholder="Enter GTIN">
+                        </td>
+                        <td>
+                            <input type="number" value="${row.quantity}" 
+                                   oninput="updateBulkRow(${row.id}, 'quantity', this.value)" 
+                                   placeholder="Quantity" min="0" step="0.01">
+                        </td>
+                        <td>
+                            <input type="text" value="${row.serialNumber}" 
+                                   oninput="updateBulkRow(${row.id}, 'serialNumber', this.value)" 
+                                   placeholder="Serial Number">
+                        </td>
+                        <td>
+                            <div class="code-cell">
+                                ${row.generatedCode || 'Incomplete/Invalid data'}
+                                ${row.generatedCode ? `<button class="copy-btn" style="position: relative; margin-left: 10px;" onclick="copyCode('${row.generatedCode}')">Copy</button>` : ''}
+                            </div>
+                        </td>
+                        <td>
+                            <button class="delete-btn" onclick="deleteBulkRow(${row.id})" title="Delete row">🗑️</button>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+            
+            updateBulkSummary();
+        }
+
+        // Update bulk summary
+        function updateBulkSummary() {
+            const summaryDiv = document.getElementById('bulkSummary');
+            if (bulkData.length > 0) {
+                const validCodes = bulkData.filter(row => row.generatedCode).length;
+                document.getElementById('totalRows').textContent = bulkData.length;
+                document.getElementById('validCodes').textContent = validCodes;
+                summaryDiv.style.display = 'block';
+            } else {
+                summaryDiv.style.display = 'none';
+            }
+        }
+
+        // Show message
+        function showMessage(elementId, message, isError = false) {
+            const messageDiv = document.getElementById(elementId);
+            messageDiv.textContent = message;
+            messageDiv.style.display = 'block';
+            
+            setTimeout(() => {
+                messageDiv.style.display = 'none';
+            }, 5000);
+        }
+
+        // Process pasted data from Excel
+        function processPastedData() {
+            const pasteArea = document.getElementById('pasteArea');
+            const data = pasteArea.value.trim();
+            
+            // Clear previous messages
+            document.getElementById('pasteMessage').style.display = 'none';
+            document.getElementById('pasteSuccess').style.display = 'none';
+            
+            if (!data) {
+                showMessage('pasteMessage', 'No data to process. Please paste data first.', true);
+                return;
+            }
+
+            try {
+                // Split by lines and process each row
+                const lines = data.split('\n').filter(line => line.trim());
+                const processedData = [];
+                const errors = [];
+
+                lines.forEach((line, index) => {
+                    // Split by tab (Excel copy uses tabs) or comma as fallback
+                    const cells = line.split('\t').length >= 3 ? line.split('\t') : line.split(',');
+                    
+                    if (cells.length >= 3) {
+                        const gtin = cells[0].trim().replace(/"/g, ''); // Remove quotes if any
+                        const quantity = cells[1].trim().replace(/"/g, '');
+                        const serialNumber = cells[2].trim().replace(/"/g, '');
+                        
+                        // Skip header row if it contains non-numeric quantity
+                        if (index === 0 && (quantity.toLowerCase().includes('quantity') || isNaN(parseInt(quantity)))) {
+                            return;
+                        }
+                        
+                        // Validate data
+                        if (!gtin || !quantity || !serialNumber) {
+                            errors.push(`Row ${index + 1}: Missing data`);
+                            return;
+                        }
+                        
+                        if (!/^\d+$/.test(gtin)) {
+                            errors.push(`Row ${index + 1}: GTIN must be numeric`);
+                            return;
+                        }
+                        
+                        if (isNaN(parseFloat(quantity)) || parseFloat(quantity) <= 0) {
+                            errors.push(`Row ${index + 1}: Quantity must be a positive number`);
+                            return;
+                        }
+                        
+                        processedData.push({
+                            id: bulkIdCounter++,
+                            gtin,
+                            quantity,
+                            serialNumber,
+                            generatedCode: generateCode(gtin, quantity, serialNumber)
+                        });
+                    } else {
+                        errors.push(`Row ${index + 1}: Insufficient columns (need GTIN, Quantity, Serial Number)`);
+                    }
+                });
+
+                if (processedData.length > 0) {
+                    // Replace existing data or append based on user preference
+                    if (bulkData.length === 0 || confirm('Replace existing data with pasted data? Click Cancel to append instead.')) {
+                        bulkData = processedData;
+                    } else {
+                        bulkData = bulkData.concat(processedData);
+                    }
+                    
+                    updateBulkTable();
+                    
+                    let successMessage = `✅ Successfully processed ${processedData.length} rows!`;
+                    if (errors.length > 0) {
+                        successMessage += ` (${errors.length} rows had errors)`;
+                    }
+                    showMessage('pasteSuccess', successMessage);
+                    
+                    // Clear paste area after successful processing
+                    pasteArea.value = '';
+                } else {
+                    showMessage('pasteMessage', `❌ No valid data found. Errors:\n${errors.join('\n')}`, true);
+                }
+                
+                if (errors.length > 0 && processedData.length === 0) {
+                    console.error('Processing errors:', errors);
+                }
+            } catch (error) {
+                console.error('Error processing pasted data:', error);
+                showMessage('pasteMessage', '❌ Error processing pasted data. Please check the format.', true);
+            }
+        }
+
+        // Clear paste area
+        function clearPasteArea() {
+            document.getElementById('pasteArea').value = '';
+            document.getElementById('pasteMessage').style.display = 'none';
+            document.getElementById('pasteSuccess').style.display = 'none';
+        }
+
+        // Import Excel file
+        function importExcel(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const sheetName = workbook.SheetNames[0];
+                    const worksheet = workbook.Sheets[sheetName];
+                    const jsonData = XLSX.utils.sheet_to_json(worksheet);
+
+                    if (jsonData.length === 0) {
+                        alert('The file appears to be empty or has no valid data.');
+                        return;
+                    }
+
+                    const importedData = [];
+                    const errors = [];
+
+                    jsonData.forEach((row, index) => {
+                        const gtin = (row.GTIN || row.gtin || '').toString().trim();
+                        const quantity = (row.Quantity || row.quantity || '').toString().trim();
+                        const serialNumber = (row['Serial Number'] || row['Serial_Number'] || row.serialNumber || '').toString().trim();
+                        
+                        // Validate data
+                        if (!gtin || !quantity || !serialNumber) {
+                            errors.push(`Row ${index + 1}: Missing required fields`);
+                            return;
+                        }
+                        
+                        if (!/^\d+$/.test(gtin)) {
+                            errors.push(`Row ${index + 1}: GTIN must be numeric`);
+                            return;
+                        }
+                        
+                        if (isNaN(parseFloat(quantity)) || parseFloat(quantity) <= 0) {
+                            errors.push(`Row ${index + 1}: Quantity must be a positive number`);
+                            return;
+                        }
+                        
+                        importedData.push({
+                            id: bulkIdCounter++,
+                            gtin,
+                            quantity,
+                            serialNumber,
+                            generatedCode: generateCode(gtin, quantity, serialNumber)
+                        });
+                    });
+
+                    if (importedData.length > 0) {
+                        if (bulkData.length === 0 || confirm('Replace existing data with imported data? Click Cancel to append instead.')) {
+                            bulkData = importedData;
+                        } else {
+                            bulkData = bulkData.concat(importedData);
+                        }
+
+                        updateBulkTable();
+                        switchTab('bulk');
+                        
+                        let message = `Successfully imported ${importedData.length} rows from Excel file.`;
+                        if (errors.length > 0) {
+                            message += ` ${errors.length} rows had errors and were skipped.`;
+                            console.warn('Import errors:', errors);
+                        }
+                        alert(message);
+                    } else {
+                        alert(`Failed to import data. Errors:\n${errors.join('\n')}`);
+                    }
+                } catch (error) {
+                    console.error('Excel import error:', error);
+                    alert('Error reading file. Please ensure it\'s a valid Excel file with columns: GTIN, Quantity, Serial Number');
+                }
+                
+                // Clear the file input
+                event.target.value = '';
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // Export Excel
+        function exportExcel() {
+            if (bulkData.length === 0) {
+                alert('No data to export');
+                return;
+            }
+
+            try {
+                const exportData = bulkData.map(row => ({
+                    GTIN: row.gtin,
+                    Quantity: row.quantity,
+                    'Serial Number': row.serialNumber,
+                    'Generated Code': row.generatedCode,
+                    'Date': getTodayDate()
+                }));
+
+                const worksheet = XLSX.utils.json_to_sheet(exportData);
+                const workbook = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(workbook, worksheet, 'Generated Codes');
+                
+                const filename = `generated_codes_${getTodayDate()}.xlsx`;
+                XLSX.writeFile(workbook, filename);
+                
+                showToast(`Exported ${bulkData.length} rows to ${filename}`);
+            } catch (error) {
+                console.error('Export error:', error);
+                alert('Error exporting data. Please try again.');
+            }
+        }
+
+        // Download template
+        function downloadTemplate() {
+            try {
+                const templateData = [
+                    { GTIN: '1234567890123', Quantity: 100, 'Serial Number': 'SN001' },
+                    { GTIN: '9876543210987', Quantity: 250, 'Serial Number': 'SN002' },
+                    { GTIN: '5555666677778', Quantity: 50, 'Serial Number': 'SN003' }
+                ];
+
+                const worksheet = XLSX.utils.json_to_sheet(templateData);
+                const workbook = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(workbook, worksheet, 'Template');
+                
+                XLSX.writeFile(workbook, 'code_generator_template.xlsx');
+                showToast('Template downloaded successfully');
+            } catch (error) {
+                console.error('Template download error:', error);
+                alert('Error downloading template. Please try again.');
+            }
+        }
+
+        // Copy to clipboard
+        function copyToClipboard(mode) {
+            let text = '';
+            
+            if (mode === 'single') {
+                text = document.getElementById('codeText').textContent.trim();
+            }
+            
+            if (text && text !== 'Enter all required fields to generate code...') {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(text).then(() => {
+                        showToast('Copied to clipboard!');
+                    }).catch(err => {
+                        console.error('Failed to copy:', err);
+                        fallbackCopyTextToClipboard(text);
+                    });
+                } else {
+                    fallbackCopyTextToClipboard(text);
+                }
+            }
+        }
+
+        // Fallback copy method for older browsers
+        function fallbackCopyTextToClipboard(text) {
+            const textArea = document.createElement("textarea");
+            textArea.value = text;
+            textArea.style.position = "fixed";
+            textArea.style.top = "-9999px";
+            textArea.style.left = "-9999px";
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+            
+            try {
+                document.execCommand('copy');
+                showToast('Copied to clipboard!');
+            } catch (err) {
+                console.error('Fallback copy failed:', err);
+                showToast('Copy failed. Please copy manually.');
+            }
+            
+            document.body.removeChild(textArea);
+        }
+
+        // Copy specific code
+        function copyCode(code) {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(code).then(() => {
+                    showToast('Code copied to clipboard!');
+                }).catch(err => {
+                    console.error('Failed to copy:', err);
+                    fallbackCopyTextToClipboard(code);
+                });
+            } else {
+                fallbackCopyTextToClipboard(code);
+            }
+        }
+
+        // Show toast with custom message
+        function showToast(message = 'Copied to clipboard!') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.style.display = 'block';
+            setTimeout(() => {
+                toast.style.display = 'none';
+            }, 3000);
+        }
+
+        // Add keyboard shortcuts
+        document.addEventListener('keydown', function(e) {
+            // Ctrl+Enter to generate code in single tab
+            if (e.ctrlKey && e.key === 'Enter') {
+                const activeTab = document.querySelector('.tab-content.active');
+                if (activeTab && activeTab.id === 'single-tab') {
+                    generateSingleCode();
+                }
+            }
+            
+            // Ctrl+N to add new row in bulk tab
+            if (e.ctrlKey && e.key === 'n') {
+                const activeTab = document.querySelector('.tab-content.active');
+                if (activeTab && activeTab.id === 'bulk-tab') {
+                    e.preventDefault();
+                    addBulkRow();
+                }
+            }
+        });
+
+        // Auto-save to localStorage (optional feature)
+        function saveToLocalStorage() {
+            try {
+                localStorage.setItem('codeGeneratorBulkData', JSON.stringify(bulkData));
+            } catch (error) {
+                console.warn('Could not save to localStorage:', error);
+            }
+        }
+
+        function loadFromLocalStorage() {
+            try {
+                const saved = localStorage.getItem('codeGeneratorBulkData');
+                if (saved) {
+                    const parsedData = JSON.parse(saved);
+                    if (Array.isArray(parsedData) && parsedData.length > 0) {
+                        if (confirm('Found previously saved data. Would you like to restore it?')) {
+                            bulkData = parsedData;
+                            bulkIdCounter = Math.max(...bulkData.map(row => row.id), 0) + 1;
+                            updateBulkTable();
+                        }
+                    }
+                }
+            } catch (error) {
+                console.warn('Could not load from localStorage:', error);
+            }
+        }
+
+        // Load saved data on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadFromLocalStorage();
+        });
+
+        // Save data when bulk data changes
+        function updateBulkTable() {
+            const tbody = document.getElementById('bulkTableBody');
+            
+            if (bulkData.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="empty-state">No data. Add rows manually or import from Excel.</td></tr>';
+            } else {
+                tbody.innerHTML = bulkData.map(row => `
+                    <tr>
+                        <td>
+                            <input type="text" value="${row.gtin}" 
+                                   oninput="updateBulkRow(${row.id}, 'gtin', this.value)" 
+                                   placeholder="Enter GTIN">
+                        </td>
+                        <td>
+                            <input type="number" value="${row.quantity}" 
+                                   oninput="updateBulkRow(${row.id}, 'quantity', this.value)" 
+                                   placeholder="Quantity" min="1">
+                        </td>
+                        <td>
+                            <input type="text" value="${row.serialNumber}" 
+                                   oninput="updateBulkRow(${row.id}, 'serialNumber', this.value)" 
+                                   placeholder="Serial Number">
+                        </td>
+                        <td>
+                            <div class="code-cell">
+                                ${row.generatedCode || 'Incomplete/Invalid data'}
+                                ${row.generatedCode ? `<button class="copy-btn" style="position: relative; margin-left: 10px;" onclick="copyCode('${row.generatedCode}')">Copy</button>` : ''}
+                            </div>
+                        </td>
+                        <td>
+                            <button class="delete-btn" onclick="deleteBulkRow(${row.id})" title="Delete row">🗑️</button>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+            
+            updateBulkSummary();
+            saveToLocalStorage(); // Auto-save
+        }
+    </script>
+</body>
+</html>
